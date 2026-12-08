@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none">
+  <rect width="320" height="240" rx="20" fill="#F0FDF4"/>
+  <circle cx="160" cy="120" r="76" fill="#DCFCE7"/>
+  <rect x="142" y="48" width="36" height="20" rx="5" fill="#15803D"/>
+  <path d="M136 68H184L198 100V188C198 196 192 202 184 202H136C128 202 122 196 122 188V100L136 68Z" fill="#FEF08A" stroke="#15803D" stroke-width="4"/>
+  <rect x="130" y="114" width="60" height="52" rx="8" fill="#FFFFFF" stroke="#16A34A" stroke-width="2"/>
+  <text x="160" y="138" text-anchor="middle" fill="#15803D" font-family="sans-serif" font-size="13" font-weight="700">PURE</text>
+  <text x="160" y="155" text-anchor="middle" fill="#15803D" font-family="sans-serif" font-size="11" font-weight="600">COOKING OIL</text>
+</svg>

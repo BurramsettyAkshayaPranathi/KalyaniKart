@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none">
+  <rect width="320" height="240" rx="20" fill="#F0FDF4"/>
+  <circle cx="160" cy="120" r="76" fill="#DCFCE7"/>
+  <path d="M105 92C105 78 122 68 160 68C198 68 215 78 215 92L206 184C204 196 190 202 160 202C130 202 116 196 114 184L105 92Z" fill="#FFFFFF" stroke="#15803D" stroke-width="4"/>
+  <path d="M115 74L126 52H194L205 74" fill="#BBF7D0" stroke="#15803D" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="122" y="106" width="76" height="58" rx="10" fill="#15803D"/>
+  <text x="160" y="132" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="14" font-weight="700">PREMIUM</text>
+  <text x="160" y="150" text-anchor="middle" fill="#DCFCE7" font-family="sans-serif" font-size="12" font-weight="600">RICE &amp; GRAINS</text>
+</svg>

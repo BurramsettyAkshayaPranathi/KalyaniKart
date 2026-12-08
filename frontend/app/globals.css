@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --brand-green: #16734d;
+  --brand-green-dark: #093b29;
+  --brand-green-light: #e7f5ed;
+  --surface: #ffffff;
+  --surface-muted: #f8faf9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--surface-muted);
+  color: #0f172a;
+  font-family: Arial, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
