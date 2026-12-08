@@ -82,6 +82,21 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>(API_URL, "/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  verifyOtp: (email: string, otp: string) =>
+    request<{ resetToken: string }>(API_URL, "/api/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, otp }),
+    }),
+  resetPassword: (resetToken: string, newPassword: string) =>
+    request<{ message: string }>(API_URL, "/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ resetToken, newPassword }),
+    }),
   register: (payload: {
     fullName: string;
     email: string;

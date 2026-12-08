@@ -29,6 +29,27 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    @PostMapping("/forgot-password")
+    public ResponseEntity<java.util.Map<String, String>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request);
+        return ResponseEntity.ok(java.util.Map.of(
+                "message", "If an account exists for this email, an OTP has been sent."
+        ));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ResetTokenResponse> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        return ResponseEntity.ok(authService.verifyPasswordResetOtp(request));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<java.util.Map<String, String>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(java.util.Map.of("message", "Password reset successfully."));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserSummaryDto> me(@AuthenticationPrincipal AuthUserPrincipal principal) {
         return ResponseEntity.ok(authService.getCurrentUser(principal.getId()));

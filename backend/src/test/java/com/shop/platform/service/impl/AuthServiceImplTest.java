@@ -11,7 +11,7 @@ class AuthServiceImplTest {
 
     @Test
     void publicRegistrationRejectsAdminRole() {
-        AuthServiceImpl authService = new AuthServiceImpl(null, null, null, null);
+        AuthServiceImpl authService = new AuthServiceImpl(null, null, null, null, null);
 
         RegisterRequest request = new RegisterRequest();
         request.setEmail("new-admin@example.com");

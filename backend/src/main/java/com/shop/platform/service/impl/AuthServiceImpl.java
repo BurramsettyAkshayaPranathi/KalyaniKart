@@ -8,6 +8,7 @@ import com.shop.platform.exception.ApiException;
 import com.shop.platform.repository.UserRepository;
 import com.shop.platform.security.JwtService;
 import com.shop.platform.service.AuthService;
+import com.shop.platform.service.PasswordResetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -23,15 +24,18 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final PasswordResetService passwordResetService;
 
     public AuthServiceImpl(UserRepository userRepository,
                            PasswordEncoder passwordEncoder,
                            JwtService jwtService,
-                           AuthenticationManager authenticationManager) {
+                           AuthenticationManager authenticationManager,
+                           PasswordResetService passwordResetService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.passwordResetService = passwordResetService;
     }
 
     @Override
@@ -99,6 +103,26 @@ public class AuthServiceImpl implements AuthService {
 
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, DtoMapper.toUserSummary(user));
+    }
+
+    @Override
+    public void requestPasswordReset(ForgotPasswordRequest request) {
+        passwordResetService.requestOtp(request.getEmail().trim().toLowerCase());
+    }
+
+    @Override
+    public ResetTokenResponse verifyPasswordResetOtp(VerifyOtpRequest request) {
+        String resetToken = passwordResetService.verifyOtp(
+                request.getEmail().trim().toLowerCase(),
+                request.getOtp().trim()
+        );
+        return new ResetTokenResponse(resetToken);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.getResetToken(), request.getNewPassword());
     }
 
     @Override

@@ -1,9 +1,11 @@
 import os
 from typing import Optional
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from redis import Redis
 
 load_dotenv()
 
@@ -29,6 +31,61 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+AI_RATE_LIMIT_PATHS = {
+    "/api/ai/shopping-assistant",
+    "/api/ai/support",
+    "/api/ai/inventory",
+    "/api/ai/recommendations",
+}
+AI_RATE_LIMIT_MAX_REQUESTS = 10
+AI_RATE_LIMIT_WINDOW_SECONDS = 60
+TRUST_FORWARD_HEADERS = os.getenv("RATE_LIMIT_TRUST_FORWARD_HEADERS", "false").lower() == "true"
+redis_client = Redis(
+    host=os.getenv("REDIS_HOST", "localhost"),
+    port=int(os.getenv("REDIS_PORT", "6379")),
+    decode_responses=True,
+)
+INCREMENT_WITH_EXPIRY_SCRIPT = """
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+return {count, redis.call('TTL', KEYS[1])}
+"""
+
+
+def get_client_ip(request: Request) -> str:
+    if TRUST_FORWARD_HEADERS:
+        forwarded_for = request.headers.get("X-Forwarded-For")
+        if forwarded_for:
+            return forwarded_for.split(",", 1)[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def rate_limit_ai_requests(request: Request, call_next):
+    if request.method == "POST" and request.url.path in AI_RATE_LIMIT_PATHS:
+        key = f"rate-limit:ai:{get_client_ip(request)}"
+        count, ttl = redis_client.eval(
+            INCREMENT_WITH_EXPIRY_SCRIPT,
+            1,
+            key,
+            AI_RATE_LIMIT_WINDOW_SECONDS,
+        )
+        retry_after_seconds = max(1, ttl)
+        if count > AI_RATE_LIMIT_MAX_REQUESTS:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "status": 429,
+                    "error": "Too Many Requests",
+                    "message": "AI rate limit exceeded. Please try again later.",
+                    "retryAfterSeconds": retry_after_seconds,
+                },
+                headers={"Retry-After": str(retry_after_seconds)},
+            )
+    return await call_next(request)
 
 
 class ShoppingAssistantRequest(BaseModel):

@@ -61,6 +61,55 @@ public class AuthDtos {
         public void setPassword(String password) { this.password = password; }
     }
 
+    public static class ForgotPasswordRequest {
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        private String email;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+    }
+
+    public static class VerifyOtpRequest {
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        private String email;
+
+        @NotBlank(message = "OTP is required")
+        @Size(min = 6, max = 6, message = "OTP must be six digits")
+        private String otp;
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+        public String getOtp() { return otp; }
+        public void setOtp(String otp) { this.otp = otp; }
+    }
+
+    public static class ResetPasswordRequest {
+        @NotBlank(message = "Reset token is required")
+        private String resetToken;
+
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "Password must be at least 6 characters")
+        private String newPassword;
+
+        public String getResetToken() { return resetToken; }
+        public void setResetToken(String resetToken) { this.resetToken = resetToken; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
+    }
+
+    public static class ResetTokenResponse {
+        private String resetToken;
+
+        public ResetTokenResponse(String resetToken) {
+            this.resetToken = resetToken;
+        }
+
+        public String getResetToken() { return resetToken; }
+        public void setResetToken(String resetToken) { this.resetToken = resetToken; }
+    }
+
     public static class UserSummaryDto {
         private Long id;
         private String fullName;

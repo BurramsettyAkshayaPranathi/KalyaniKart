@@ -2,10 +2,12 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LogIn, UserPlus, Building2, Eye, EyeOff } from "lucide-react";
+import { LogIn, UserPlus, Building2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { authApi } from "@/lib/api";
 
-type AuthTab = "login" | "register-customer" | "register-wholesale";
+type AuthTab = "login" | "forgot-password" | "register-customer" | "register-wholesale";
+type ResetStep = "email" | "otp" | "password" | "success";
 
 function LoginPageContent() {
   const router = useRouter();
@@ -24,6 +26,15 @@ function LoginPageContent() {
   const [businessAddress, setBusinessAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resetStep, setResetStep] = useState<ResetStep>("email");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmResetPassword, setShowConfirmResetPassword] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [resetToken, setResetToken] = useState("");
 
   useEffect(() => {
     const t = searchParams.get("tab");
@@ -31,6 +42,16 @@ function LoginPageContent() {
       setTab(t);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (tab !== "forgot-password" || resetStep !== "otp" || resendSeconds <= 0) return;
+
+    const timer = window.setInterval(() => {
+      setResendSeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [tab, resetStep, resendSeconds]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,18 +97,103 @@ function LoginPageContent() {
     }
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await authApi.forgotPassword(email);
+      setResetStep("otp");
+      setResendSeconds(30);
+      setResetNotice("If an account exists for this email, a new OTP has been sent.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send OTP");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setError(null);
+    setResetNotice(null);
+    setSubmitting(true);
+    try {
+      await authApi.forgotPassword(email);
+      setResendSeconds(30);
+      setOtp("");
+      setResetNotice("If an account exists for this email, a new OTP has been sent.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to resend OTP");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const response = await authApi.verifyOtp(email, otp);
+      setResetToken(response.resetToken);
+      setResetStep("password");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "OTP verification failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+    try {
+      await authApi.resetPassword(resetToken, newPassword);
+      setResetToken("");
+      setPassword("");
+      setResetStep("success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to reset password");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const returnToLogin = () => {
+    setTab("login");
+    setResetStep("email");
+    setOtp("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowNewPassword(false);
+    setShowConfirmResetPassword(false);
+    setResendSeconds(0);
+    setResetNotice(null);
+    setResetToken("");
+    setError(null);
+  };
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <div className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
         <h1 className="text-2xl font-bold text-slate-900">
           {tab === "login"
             ? "Sign In to Kalyani Kart"
+            : tab === "forgot-password"
+            ? "Reset Your Password"
             : tab === "register-customer"
             ? "Create Retail Customer Account"
             : "Wholesale Retailer Registration"}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          {tab === "register-wholesale"
+          {tab === "forgot-password"
+            ? "Enter your email, verify the OTP, and choose a new password."
+            : tab === "register-wholesale"
             ? "Wholesale accounts are reviewed and approved by our Admin team before unlocking trade rates."
             : "Access your retail groceries, wholesale portal, orders, and invoices."}
         </p>
@@ -187,8 +293,154 @@ function LoginPageContent() {
             >
               {submitting ? "Signing in..." : "Sign In"}
             </button>
-
+            <button
+              type="button"
+              onClick={() => {
+                setTab("forgot-password");
+                setResetStep("email");
+                setError(null);
+              }}
+              className="w-full text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+            >
+              Forgot password?
+            </button>
           </form>
+        ) : tab === "forgot-password" ? (
+          <div className="mt-6">
+            {resetStep === "email" && (
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {submitting ? "Sending OTP..." : "Send OTP"}
+                </button>
+              </form>
+            )}
+
+            {resetStep === "otp" && (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <p className="text-sm text-slate-600">Enter the six-digit OTP sent to {email}.</p>
+                {resetNotice && (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                    {resetNotice}
+                  </p>
+                )}
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600">OTP</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    placeholder="123456"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm tracking-[0.35em] outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {submitting ? "Verifying OTP..." : "Verify OTP"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={submitting || resendSeconds > 0}
+                  className="w-full text-sm font-semibold text-emerald-700 transition hover:text-emerald-800 disabled:cursor-not-allowed disabled:text-slate-400"
+                >
+                  {resendSeconds > 0 ? `Resend OTP in ${resendSeconds}s` : "Resend OTP"}
+                </button>
+              </form>
+            )}
+
+            {resetStep === "password" && (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600">New Password</label>
+                  <div className="relative mt-1.5">
+                    <input
+                      type={showNewPassword ? "text" : "password"}
+                      minLength={6}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 pr-11 text-sm outline-none focus:border-emerald-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((visible) => !visible)}
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-emerald-700"
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-slate-600">Confirm New Password</label>
+                  <div className="relative mt-1.5">
+                    <input
+                      type={showConfirmResetPassword ? "text" : "password"}
+                      minLength={6}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 pr-11 text-sm outline-none focus:border-emerald-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmResetPassword((visible) => !visible)}
+                      aria-label={showConfirmResetPassword ? "Hide confirmed password" : "Show confirmed password"}
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-emerald-700"
+                    >
+                      {showConfirmResetPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {submitting ? "Resetting Password..." : "Reset Password"}
+                </button>
+              </form>
+            )}
+
+            {resetStep === "success" && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+                <KeyRound className="mx-auto h-8 w-8 text-emerald-700" />
+                <p className="mt-3 font-semibold text-emerald-900">Password reset successfully.</p>
+                <p className="mt-1 text-sm text-emerald-800">You can now sign in with your new password.</p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={returnToLogin}
+              className="mt-5 w-full text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+            >
+              Return to login
+            </button>
+          </div>
         ) : (
           <form onSubmit={handleRegister} className="mt-6 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
