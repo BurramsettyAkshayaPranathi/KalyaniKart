@@ -161,7 +161,7 @@ export default function AiAssistantWidget() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white shadow-xl transition hover:bg-emerald-800"
+          className="fixed bottom-24 right-5 z-50 flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white shadow-xl transition hover:bg-emerald-800 sm:bottom-20"
         >
           <Bot className="h-5 w-5" />
           <span>AI Store Assistant</span>
