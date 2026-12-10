@@ -3,6 +3,7 @@ package com.shop.platform.service;
 import com.shop.platform.entity.User;
 import com.shop.platform.exception.ApiException;
 import com.shop.platform.repository.UserRepository;
+import com.shop.platform.security.ActiveSessionService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,7 @@ public class PasswordResetService {
     private final JavaMailSender mailSender;
     private final String mailFrom;
     private final String smtpPassword;
+    private final ActiveSessionService activeSessionService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(UserRepository userRepository,
@@ -39,13 +41,15 @@ public class PasswordResetService {
                                 PasswordEncoder passwordEncoder,
                                 JavaMailSender mailSender,
                                 @Value("${app.mail.from}") String mailFrom,
-                                @Value("${spring.mail.password}") String smtpPassword) {
+                                @Value("${spring.mail.password}") String smtpPassword,
+                                ActiveSessionService activeSessionService) {
         this.userRepository = userRepository;
         this.redisTemplate = redisTemplate;
         this.passwordEncoder = passwordEncoder;
         this.mailSender = mailSender;
         this.mailFrom = mailFrom;
         this.smtpPassword = smtpPassword;
+        this.activeSessionService = activeSessionService;
     }
 
     public void requestOtp(String email) {
@@ -110,6 +114,7 @@ public class PasswordResetService {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Reset token is invalid or has expired."));
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        activeSessionService.invalidateUser(user.getId());
 
         String activeTokenHash = redisTemplate.opsForValue().get(activeTokenKey(email));
         if (tokenHash.equals(activeTokenHash)) {

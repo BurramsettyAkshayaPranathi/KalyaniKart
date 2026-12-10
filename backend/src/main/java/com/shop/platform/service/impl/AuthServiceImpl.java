@@ -7,6 +7,7 @@ import com.shop.platform.entity.WholesaleApprovalStatus;
 import com.shop.platform.exception.ApiException;
 import com.shop.platform.repository.UserRepository;
 import com.shop.platform.security.JwtService;
+import com.shop.platform.security.ActiveSessionService;
 import com.shop.platform.service.AuthService;
 import com.shop.platform.service.PasswordResetService;
 import org.springframework.http.HttpStatus;
@@ -25,17 +26,20 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final PasswordResetService passwordResetService;
+    private final ActiveSessionService activeSessionService;
 
     public AuthServiceImpl(UserRepository userRepository,
                            PasswordEncoder passwordEncoder,
                            JwtService jwtService,
                            AuthenticationManager authenticationManager,
-                           PasswordResetService passwordResetService) {
+                           PasswordResetService passwordResetService,
+                           ActiveSessionService activeSessionService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
         this.passwordResetService = passwordResetService;
+        this.activeSessionService = activeSessionService;
     }
 
     @Override
@@ -80,6 +84,7 @@ public class AuthServiceImpl implements AuthService {
 
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(saved);
+        activeSessionService.activate(saved.getId(), token);
         return new AuthResponse(token, DtoMapper.toUserSummary(saved));
     }
 
@@ -102,6 +107,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String token = jwtService.generateToken(user);
+        activeSessionService.activate(user.getId(), token);
         return new AuthResponse(token, DtoMapper.toUserSummary(user));
     }
 
@@ -123,6 +129,11 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         passwordResetService.resetPassword(request.getResetToken(), request.getNewPassword());
+    }
+
+    @Override
+    public void logout(Long userId, String token) {
+        activeSessionService.invalidate(userId, token);
     }
 
     @Override

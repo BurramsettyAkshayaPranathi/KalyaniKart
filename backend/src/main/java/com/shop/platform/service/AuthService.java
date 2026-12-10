@@ -8,5 +8,6 @@ public interface AuthService {
     void requestPasswordReset(ForgotPasswordRequest request);
     ResetTokenResponse verifyPasswordResetOtp(VerifyOtpRequest request);
     void resetPassword(ResetPasswordRequest request);
+    void logout(Long userId, String token);
     UserSummaryDto getCurrentUser(Long userId);
 }

@@ -23,7 +23,7 @@ interface AuthContextValue {
     gstNumber?: string;
     businessAddress?: string;
   }) => Promise<UserSummary>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   refreshCartCounts: () => Promise<void>;
 }
@@ -119,12 +119,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
-  const logout = () => {
-    localStorage.removeItem("gb_token");
-    setToken(null);
-    setUser(null);
-    setRetailCartCount(0);
-    setWholesaleCartCount(0);
+  const logout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Local logout must still succeed if the token has already been invalidated.
+    } finally {
+      localStorage.removeItem("gb_token");
+      setToken(null);
+      setUser(null);
+      setRetailCartCount(0);
+      setWholesaleCartCount(0);
+    }
   };
 
   return (

@@ -43,6 +43,24 @@ function getToken(): string | null {
   return localStorage.getItem("gb_token");
 }
 
+function clearInvalidSessionAndRedirect() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("gb_token");
+  if (window.location.pathname !== "/login") {
+    window.location.assign("/login");
+  }
+}
+
+function isPublicAuthPath(path: string) {
+  return [
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/forgot-password",
+    "/api/auth/verify-otp",
+    "/api/auth/reset-password",
+  ].includes(path);
+}
+
 async function request<T>(baseUrl: string, path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(options.headers || {});
@@ -58,6 +76,10 @@ async function request<T>(baseUrl: string, path: string, options: RequestInit = 
     headers,
     cache: "no-store",
   });
+
+  if (res.status === 401 && token && !isPublicAuthPath(path)) {
+    clearInvalidSessionAndRedirect();
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -82,6 +104,7 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  logout: () => request<void>(API_URL, "/api/auth/logout", { method: "POST" }),
   forgotPassword: (email: string) =>
     request<{ message: string }>(API_URL, "/api/auth/forgot-password", {
       method: "POST",
@@ -183,6 +206,9 @@ export const orderApi = {
     const res = await fetch(`${API_URL}${endpoint}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
+    if (res.status === 401 && token) {
+      clearInvalidSessionAndRedirect();
+    }
     if (!res.ok) throw new Error("Failed to download invoice PDF");
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);

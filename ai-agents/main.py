@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from redis import Redis
+import redis
 
 load_dotenv()
 
@@ -41,11 +41,11 @@ AI_RATE_LIMIT_PATHS = {
 AI_RATE_LIMIT_MAX_REQUESTS = 10
 AI_RATE_LIMIT_WINDOW_SECONDS = 60
 TRUST_FORWARD_HEADERS = os.getenv("RATE_LIMIT_TRUST_FORWARD_HEADERS", "false").lower() == "true"
-redis_client = Redis(
-    host=os.getenv("REDIS_HOST", "localhost"),
-    port=int(os.getenv("REDIS_PORT", "6379")),
-    decode_responses=True,
-)
+REDIS_URL = os.getenv("REDIS_URL")
+if not REDIS_URL:
+    raise RuntimeError("REDIS_URL must be configured for Redis Cloud.")
+
+redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 INCREMENT_WITH_EXPIRY_SCRIPT = """
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then

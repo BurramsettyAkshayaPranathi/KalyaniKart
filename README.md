@@ -8,7 +8,7 @@ Kalyani Kart is a full-stack e-commerce platform that provides separate **Retail
 |---|---|---|---|
 | Frontend | Next.js 16, React 19, Tailwind CSS v4 | `frontend/` | 3000 |
 | Backend | Java 17, Spring Boot 3.4, Spring Security, JWT, JPA | `backend/` | 8080 |
-| Database | PostgreSQL | `database/` | 5432 |
+| Database | Supabase PostgreSQL | `database/` | Managed |
 | AI Service | Python 3.12, FastAPI, LangChain, Gemini API | `ai-agents/` | 8001 |
 
 ## Key Features
@@ -42,20 +42,22 @@ KalyaniKart/
 
 ## Setup Instructions
 
-### 1. Database Setup
+### 1. Supabase Database Setup
 
-- Install PostgreSQL.
-- Create a database named `provision_wholesale_db`.
-- Configure database credentials in the root `.env` file.
-- The backend uses JPA to create or update database tables.
+1. Create a Supabase project and open its **SQL Editor**.
+2. Run [`database/schema.sql`](database/schema.sql), then run [`database/seed.sql`](database/seed.sql).
+3. In Supabase, select **Connect → ORMs → JDBC** and copy the PostgreSQL connection details.
+4. Configure `SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, and `SUPABASE_DB_PASSWORD` in the ignored root `.env` file. The JDBC URL must include `sslmode=require`.
+5. The backend uses JPA to maintain the existing schema after the initial import.
 
 
 ### 2. Backend Setup
 
 Configure the following environment variables in the root `.env` file:
 
-- `DB_USERNAME`
-- `DB_PASSWORD`
+- `SUPABASE_DB_URL`
+- `SUPABASE_DB_USERNAME`
+- `SUPABASE_DB_PASSWORD`
 - `APP_JWT_SECRET`
 - `APP_ADMIN_BOOTSTRAP_TOKEN`
 - `AI_SERVICE_KEY`

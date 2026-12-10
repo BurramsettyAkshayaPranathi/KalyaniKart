@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
@@ -34,6 +35,7 @@ public class JwtService {
         claims.put("userId", user.getId());
         claims.put("role", user.getRole().name());
         claims.put("wholesaleStatus", user.getWholesaleApprovalStatus().name());
+        claims.put("sessionId", UUID.randomUUID().toString());
         Date now = new Date();
         Date expiry = new Date(now.getTime() + jwtExpirationMs);
         return Jwts.builder()

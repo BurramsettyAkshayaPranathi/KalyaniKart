@@ -50,6 +50,13 @@ public class AuthController {
         return ResponseEntity.ok(java.util.Map.of("message", "Password reset successfully."));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@AuthenticationPrincipal AuthUserPrincipal principal,
+                                       @RequestHeader("Authorization") String authorization) {
+        authService.logout(principal.getId(), authorization.substring(7));
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserSummaryDto> me(@AuthenticationPrincipal AuthUserPrincipal principal) {
         return ResponseEntity.ok(authService.getCurrentUser(principal.getId()));
