@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { adminApi, adminSetupApi } from "@/lib/api";
 
@@ -19,8 +19,10 @@ export default function AdminSignUpPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [bootstrapToken, setBootstrapToken] = useState("");
+  const [showBootstrapToken, setShowBootstrapToken] = useState(false);
   const [createdAdmin, setCreatedAdmin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -152,15 +154,25 @@ export default function AdminSignUpPage() {
               <label htmlFor="admin-bootstrap-token" className="block text-xs font-semibold uppercase text-slate-600">
                 One-time Setup Token
               </label>
-              <input
-                id="admin-bootstrap-token"
-                type="password"
-                autoComplete="off"
-                required
-                value={bootstrapToken}
-                onChange={(event) => setBootstrapToken(event.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  id="admin-bootstrap-token"
+                  type={showBootstrapToken ? "text" : "password"}
+                  autoComplete="off"
+                  required
+                  value={bootstrapToken}
+                  onChange={(event) => setBootstrapToken(event.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 pr-11 text-sm outline-none focus:border-emerald-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowBootstrapToken((visible) => !visible)}
+                  aria-label={showBootstrapToken ? "Hide setup token" : "Show setup token"}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-emerald-700"
+                >
+                  {showBootstrapToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           )}
           <div>
@@ -195,15 +207,25 @@ export default function AdminSignUpPage() {
             <label htmlFor="admin-password" className="block text-xs font-semibold uppercase text-slate-600">
               Password (minimum 12 characters)
             </label>
-            <input
-              id="admin-password"
-              type="password"
-              required
-              minLength={12}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
-            />
+            <div className="relative mt-1.5">
+              <input
+                id="admin-password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={12}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 pr-11 text-sm outline-none focus:border-emerald-600"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-emerald-700"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <div>
             <label htmlFor="admin-phone" className="block text-xs font-semibold uppercase text-slate-600">

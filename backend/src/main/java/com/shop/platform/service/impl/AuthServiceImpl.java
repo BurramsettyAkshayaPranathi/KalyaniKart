@@ -91,6 +91,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.UNAUTHORIZED,
+                        "No account is registered with this email address. Please register first."
+                ));
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
@@ -98,9 +103,6 @@ public class AuthServiceImpl implements AuthService {
         } catch (BadCredentialsException ex) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
         }
-
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
 
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account is currently disabled.");
