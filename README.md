@@ -2,6 +2,14 @@
 
 Kalyani Kart is a full-stack e-commerce platform that provides separate **Retail Provision Store** and **Wholesale Agency** shopping experiences, a unified **Admin Dashboard**, downloadable **PDF Tax Invoices**, and AI-powered features.
 
+# Kalyani Kart
+
+An AI-powered provision wholesale and inventory management platform.
+
+## Live Demo
+
+**URL:** https://kalyani-kart.vercel.app
+
 ## Tech Stack
 
 | Layer | Technology | Directory | Port |
@@ -108,5 +116,6 @@ Keep actual `.env` files, passwords, API keys and secret credentials private. Ne
 The frontend and backend can be deployed separately using hosting platforms such as Render. The PostgreSQL database must be hosted and configured separately, and the AI service must also be deployed and connected to the backend.
 
 ---
+
 
 **Kalyani Kart – Your Everyday Essentials, All in One Place.**
